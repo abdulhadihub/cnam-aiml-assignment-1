@@ -1,0 +1,7 @@
+# local execution environment
+.venv/
+.cache/
+.build/
+source.ipynb
+__pycache__/
+task.md

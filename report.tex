@@ -1,0 +1,349 @@
+
+\documentclass[12pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{enumitem}
+\usepackage[english]{babel}
+\usepackage{graphicx,epstopdf,url}
+
+\usepackage[top=0.8in, bottom=1in, left=1in, right=1in]{geometry}
+
+\title{USEEN6 - Lab report \\
+
+MLP Hyperparameter Study on California Housing
+}
+\author{\bf{Group 4} \\ \\
+        Abdul Hadi Farooq \\
+        Fahad Waseem \\
+        Ali Raza \\
+}
+\date{December 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{center}
+CNAM --- Conservatoire National des Arts et M\'etiers \\
+USEEN6 --- Artificial Intelligence and Machine Learning for Networks and IoT \\
+Instructor: Pedro Braconnot Velloso
+\end{center}
+
+\section{Introduction}
+
+This lab measures how the main hyperparameters of a multi-layer perceptron affect error and
+training cost on a regression task.
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Data:} California Housing, 20\,640 census block groups, 8 numeric features, one
+        continuous target (median house value).
+  \item \textbf{Model:} Keras MLP trained by backpropagation with the mean squared error loss.
+  \item \textbf{Selection:} hyperparameters are compared on a validation set; the final model is
+        evaluated once on a test set.
+\end{itemize}
+
+\section{Methodology}
+
+\subsection*{Data}
+\begin{itemize}[leftmargin=*]
+  \item Split 60\,\% / 20\,\% / 20\,\% into train, validation and test
+        (\texttt{random\_state=42}).
+  \item Inputs standardised by a \texttt{Normalization} layer fitted on the training set only.
+\end{itemize}
+
+\subsection*{Model}
+\begin{itemize}[leftmargin=*]
+  \item \texttt{Input(8)} $\rightarrow$ \texttt{Normalization} $\rightarrow$ $L \times$
+        \texttt{Dense(w, activation)} $\rightarrow$ \texttt{Dense(1)}, MSE loss.
+  \item Linear output, because the target is continuous.
+\end{itemize}
+
+\subsection*{Protocol}
+\begin{itemize}[leftmargin=*]
+  \item Baseline: 3 hidden layers $\times$ 50 neurons, ReLU, Glorot uniform, Adam with learning
+        rate $10^{-3}$, batch size 32, 30 epochs, seed 42.
+  \item One parameter is varied at a time; all others stay at the baseline value.
+  \item Same splits, seed and epoch budget for every run; one warm-up epoch precedes the first
+        timed run.
+  \item Training time is the wall-clock time of \texttt{model.fit}.
+  \item Metrics: train and validation RMSE, validation MAE and $R^2$, training time, trainable
+        parameters.
+\end{itemize}
+
+\begin{table}[htbp]
+\centering
+\caption{Values tested. Other settings are those of the baseline; identical configurations are
+trained once, so 31 conditions give 23 runs.}
+\label{tab:values}
+\begin{tabular}{ll}
+\hline
+Parameter & Values \\
+\hline
+Hidden layers & 1, 2, 3, 4, 5 \\
+Neurons per layer & 5, 10, 25, 50, 100 \\
+Hidden activation & ReLU, sigmoid \\
+Weight initialisation & Glorot random, Glorot seed 42, Constant 0.1, Constant 0.01 \\
+Optimiser & Adam, SGD (learning rate $10^{-3}$) \\
+Learning rate & $10^{-1}$, $10^{-2}$, $10^{-3}$, $10^{-4}$ (Adam and SGD) \\
+Batch size & 16, 32, 64, 128 \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection*{Limitations}
+\begin{itemize}[leftmargin=*]
+  \item One seed per configuration: no error bars.
+  \item One parameter at a time: interactions are not explored.
+  \item CPU timings vary between runs and depend on the hardware.
+\end{itemize}
+
+\section{Results}
+
+Each figure varies one parameter and keeps the other six at the baseline, whose validation RMSE is
+0.541. Training times of similar models vary by a few seconds between runs; only the batch size
+changes them systematically.
+
+\subsection{Number of hidden layers}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/report/fig1_layers.png}
+\caption{Hidden layers: train and validation RMSE, and training time.}
+\label{fig:layers}
+\end{figure}
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Best:} 3 layers (0.541).
+  \item \textbf{1 layer:} underfits (0.578).
+  \item \textbf{4--5 layers:} overfit (0.554, 0.555) and add parameters (8\,151, 10\,701 against
+        5\,601).
+  \item \textbf{Cost:} 28--34\,s; 2 layers are the cheaper alternative (0.545 in 30\,s).
+\end{itemize}
+
+\subsection{Number of neurons per layer}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/report/fig2_neurons.png}
+\caption{Neurons per hidden layer: train and validation RMSE, and training time.}
+\label{fig:neurons}
+\end{figure}
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{5--10 neurons:} underfit (0.609, 0.580).
+  \item \textbf{50 neurons:} optimum (0.541).
+  \item \textbf{100 neurons:} no gain (0.544) despite 21\,201 parameters against 5\,601.
+  \item \textbf{Cost:} training time stays at 28--35\,s.
+\end{itemize}
+
+\subsection{Hidden activation}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/report/fig3_activation.png}
+\caption{Hidden activation: ReLU against sigmoid.}
+\label{fig:activation}
+\end{figure}
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{ReLU:} 0.541. \textbf{Sigmoid:} 0.597, 10\,\% worse.
+  \item \textbf{Cause:} sigmoid units saturate, gradients are smaller, and the model is still
+        improving at epoch 30.
+  \item \textbf{Cost:} 34\,s against 30\,s.
+\end{itemize}
+
+\subsection{Weight initialisation}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/report/fig4_init.png}
+\caption{Weight initialisation: Glorot, seeded Glorot and two constant initialisers.}
+\label{fig:init}
+\end{figure}
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Glorot random:} 0.541. \textbf{Seeded Glorot:} 0.537 (seed noise, not a real
+        gain).
+  \item \textbf{Constant 0.1 / 0.01:} 0.666 and 0.670, about 23\,\% worse.
+  \item \textbf{Cause:} equal weights keep all neurons of a layer identical, so the hidden layers
+        lose their capacity.
+  \item \textbf{Cost:} unchanged (29--31\,s).
+\end{itemize}
+
+\subsection{Optimiser}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/report/fig5_optimizer.png}
+\caption{Adam against SGD at learning rate $10^{-3}$.}
+\label{fig:optimizer}
+\end{figure}
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Adam:} 0.541. \textbf{SGD:} 0.615 at the same learning rate, 14\,\% worse.
+  \item \textbf{Cost:} 31\,s against 34\,s; Adam converges in fewer epochs, not in less time per
+        epoch.
+\end{itemize}
+
+\subsection{Learning rate}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/report/fig6_learning_rate.png}
+\caption{Learning rate for Adam and SGD; the cross marks the diverged SGD run.}
+\label{fig:lr}
+\end{figure}
+
+\begin{center}
+\begin{tabular}{lrr}
+\hline
+Learning rate & Adam & SGD \\
+\hline
+$10^{-1}$ & 1.175 (collapse) & diverged \\
+$10^{-2}$ & \textbf{0.534} & \textbf{0.568} \\
+$10^{-3}$ & 0.541 & 0.615 \\
+$10^{-4}$ & 0.580 & 0.810 \\
+\hline
+\end{tabular}
+\end{center}
+
+\begin{itemize}[leftmargin=*]
+  \item The optimum differs by one order of magnitude between the two optimisers.
+  \item Too large ($10^{-1}$): Adam predicts the mean, SGD diverges. Too small ($10^{-4}$): 30
+        epochs are not enough.
+  \item Time unaffected: 27--36\,s.
+\end{itemize}
+
+\subsection{Batch size}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/report/fig7_batch.png}
+\caption{Batch size: train and validation RMSE, and training time.}
+\label{fig:batch}
+\end{figure}
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Error:} 0.539 (batch 16) to 0.552 (batch 128), a 2\,\% change.
+  \item \textbf{Time:} 52\,s to 9\,s for 30 epochs, a factor of five.
+  \item \textbf{Compromise:} batch 64 keeps the baseline error (0.542) in about half the time
+        (18\,s against 34\,s).
+\end{itemize}
+
+\subsection{Summary of all runs}
+
+Table~\ref{tab:runs} lists every run; Table~\ref{tab:best} gives the best setting per parameter.
+
+\begin{table}[htbp]
+\centering
+\caption{All 23 runs, sorted by validation RMSE. The SGD run at learning rate 0.1 diverged (NaN
+loss).}
+\label{tab:runs}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lllrrrrrr}
+\hline
+Run & Parameter & Setting & Params & Train RMSE & Val RMSE & MAE & $R^2$ & Time (s) \\
+\hline
+E16 & Learning rate & Adam 0.01 & 5,601 & 0.5000 & \textbf{0.5340} & 0.3620 & 0.7924 & 34.7 \\
+E13 & Init & Glorot seed 42 & 5,601 & 0.4945 & 0.5372 & 0.3630 & 0.7899 & 28.6 \\
+E21 & Batch size & batch 16 & 5,601 & 0.4876 & 0.5390 & 0.3637 & 0.7884 & 52.0 \\
+E01 & Baseline & Baseline & 5,601 & 0.4908 & 0.5407 & 0.3655 & 0.7871 & 34.2 \\
+E22 & Batch size & batch 64 & 5,601 & 0.4976 & 0.5424 & 0.3660 & 0.7857 & 18.5 \\
+E09 & Neurons & 100 neurons & 21,201 & 0.4765 & 0.5437 & 0.3614 & 0.7847 & 34.8 \\
+E03 & Layers & 2 layers & 3,051 & 0.5101 & 0.5453 & 0.3705 & 0.7835 & 29.9 \\
+E23 & Batch size & batch 128 & 5,601 & 0.5071 & 0.5515 & 0.3695 & 0.7785 & \textbf{9.3} \\
+E08 & Neurons & 25 neurons & 1,551 & 0.5133 & 0.5527 & 0.3764 & 0.7775 & 27.8 \\
+E04 & Layers & 4 layers & 8,151 & 0.4826 & 0.5535 & 0.3655 & 0.7769 & 29.4 \\
+E05 & Layers & 5 layers & 10,701 & 0.4804 & 0.5554 & 0.3743 & 0.7754 & 33.1 \\
+E19 & Learning rate & SGD 0.01 & 5,601 & 0.5368 & 0.5684 & 0.3973 & 0.7647 & 27.9 \\
+E02 & Layers & 1 layer & 501 & 0.5580 & 0.5784 & 0.3991 & 0.7564 & 27.5 \\
+E07 & Neurons & 10 neurons & 321 & 0.5561 & 0.5797 & 0.3950 & 0.7553 & 27.7 \\
+E17 & Learning rate & Adam 0.0001 & 5,601 & 0.5638 & 0.5801 & 0.4084 & 0.7550 & 27.5 \\
+E10 & Activation & sigmoid & 5,601 & 0.5882 & 0.5967 & 0.4196 & 0.7407 & 30.1 \\
+E06 & Neurons & 5 neurons & 111 & 0.5981 & 0.6094 & 0.4346 & 0.7295 & 28.0 \\
+E14 & Optimizer & SGD & 5,601 & 0.6098 & 0.6147 & 0.4372 & 0.7248 & 31.3 \\
+E11 & Init & Constant 0.1 & 5,601 & 0.6528 & 0.6657 & 0.4737 & 0.6772 & 30.7 \\
+E12 & Init & Constant 0.01 & 5,601 & 0.6570 & 0.6697 & 0.4811 & 0.6733 & 29.0 \\
+E20 & Learning rate & SGD 0.0001 & 5,601 & 0.8043 & 0.8098 & 0.5983 & 0.5224 & 27.4 \\
+E15 & Learning rate & Adam 0.1 & 5,601 & 1.1530 & 1.1749 & 0.9133 & -0.0053 & 35.9 \\
+E18 & Learning rate & SGD 0.1 & 5,601 & --- & \textbf{diverged} & --- & --- & 28.6 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Best setting per parameter on the validation set.}
+\label{tab:best}
+\footnotesize
+\begin{tabular}{lllrrr}
+\hline
+Parameter & Values & Best setting & Val RMSE & Time (s) & Params \\
+\hline
+Layers & 1–5 & 3 layers & 0.5407 & 34.2 & 5,601 \\
+Neurons & 5–100 & 50 neurons & 0.5407 & 34.2 & 5,601 \\
+Activation & ReLU, sigmoid & ReLU & 0.5407 & 34.2 & 5,601 \\
+Init & Glorot, seeded, constant & Glorot seed 42 & 0.5372 & 28.6 & 5,601 \\
+Optimizer & Adam, SGD & Adam & 0.5407 & 34.2 & 5,601 \\
+Learning rate & 1e-1 … 1e-4 (Adam, SGD) & Adam 0.01 & 0.5340 & 34.7 & 5,601 \\
+Batch size & 16–128 & batch 16 & 0.5390 & 52.0 & 5,601 \\
+\hline
+\end{tabular}
+\end{table}
+
+\section{Conclusion}
+
+\begin{table}[htbp]
+\centering
+\caption{Effect on validation RMSE, largest first (range across each sweep).}
+\label{tab:effects}
+\begin{tabular}{lr p{7.2cm}}
+\hline
+Parameter & RMSE range & Finding \\
+\hline
+Learning rate & 0.641 & $10^{-1}$ collapses (Adam) or diverges (SGD); optimum $10^{-2}$. \\
+Initialisation & 0.133 & Constant initialisers cost 23\,\%; Glorot is required. \\
+Optimiser & 0.074 & Adam 14\,\% better than SGD at learning rate $10^{-3}$. \\
+Neurons per layer & 0.069 & 5--10 underfit; 50 is sufficient. \\
+Activation & 0.056 & ReLU 10\,\% better than sigmoid. \\
+Hidden layers & 0.038 & 3 layers best; more layers overfit. \\
+Batch size & 0.013 & Little effect on error, fivefold effect on training time. \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection*{Best configuration}
+\begin{itemize}[leftmargin=*]
+  \item 3 hidden layers $\times$ 50 neurons, ReLU, Glorot initialisation, Adam with learning rate
+        $10^{-2}$, batch size 32.
+  \item Early stopping after 44 epochs.
+  \item Test: RMSE 0.527 (about 52\,700 USD), MAE 0.358, $R^2 = 0.789$.
+  \item Validation and test agree (0.526 against 0.527): selection did not overfit the validation
+        set.
+\end{itemize}
+
+\subsection*{Recommendations}
+\begin{itemize}[leftmargin=*]
+  \item Use ReLU, Glorot initialisation and Adam with learning rate $10^{-2}$.
+  \item Use 3 layers of 50 neurons; deeper or wider models do not improve the error.
+  \item Never initialise all weights to the same constant.
+  \item On a CPU, batch 64 halves the training time for a 0.002 RMSE loss.
+\end{itemize}
+
+\subsection*{Limitations}
+\begin{itemize}[leftmargin=*]
+  \item One seed per configuration: differences below about 0.005 RMSE are not significant.
+  \item One parameter at a time: interactions are not explored.
+  \item CPU timings depend on the hardware.
+\end{itemize}
+
+\section*{References}
+\begin{enumerate}[leftmargin=*]
+  \item P. B. Velloso, \emph{Neural Networks} --- USEEN6 course slides, CNAM, 2026.
+  \item A. G\'eron, \emph{Hands-On Machine Learning with Scikit-Learn, Keras and TensorFlow},
+        3rd edition, O'Reilly, 2022.
+  \item R. K. Pace and R. Barry, ``Sparse Spatial Autoregressions'', \emph{Statistics \&
+        Probability Letters}, 33(3), 1997.
+\end{enumerate}
+
+\end{document}
