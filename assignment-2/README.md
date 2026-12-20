@@ -22,7 +22,7 @@ To rebuild the report: `pdflatex technical_report.tex` (run twice).
 ## Results
 
 - Baseline (sequence-to-vector, 1 × 32, tanh, Adam 10⁻³): validation MAE 33,978 passengers,
-  against 64,815 for the naive seven-day lag.
+  against 41,274 for the naive seven-day lag on the same validation targets.
 - Best configuration (multivariate: rail, bus, next-day type): MAE 24,828, MAPE 5.30 %,
   RMSE 34,808.
 - Test set (evaluated once): MAE 29,770, MAPE 6.08 %, RMSE 48,460.

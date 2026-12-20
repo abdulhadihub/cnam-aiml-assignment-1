@@ -168,15 +168,15 @@ Input features & rail only, rail with bus and next-day type \\
 \begin{itemize}
   \item \textbf{Evaluation period:} all numbers in this section are on the validation period, except
         for the single test evaluation in Section~\ref{sec:test}.
-  \item \textbf{Naive reference:} repeating the value from seven days earlier gives a MAE of 64,815
-        passengers.
+  \item \textbf{Naive reference:} repeating the value from seven days earlier on the same validation
+        targets gives a MAE of 41,274 passengers.
 \end{itemize}
 
 \subsection{Overall performance}
 
 \begin{itemize}
   \item \textbf{Baseline E01:} MAE 33,978 passengers, MAPE 8.01\,\% and RMSE 63,303 passengers,
-        30,838 passengers better than the naive lag.
+        7,297 passengers better than the naive lag.
   \item \textbf{Best run E26 (multivariate):} MAE 24,828 passengers, RMSE 34,808 passengers and MAPE
         5.30\,\%. Its MAE is 9,150 passengers (26.9\,\%) lower than the baseline.
 \end{itemize}
@@ -526,7 +526,7 @@ E11 & S2V & Uni & 1 & 32 & tanh & \textbf{Constant} & Adam & 0.001 & 32 & 56 & 1
 \section{Conclusion}
 
 \begin{itemize}
-  \item \textbf{Baseline:} validation MAE 33,978 passengers, 30,838 better than the naive seven-day
+  \item \textbf{Baseline:} validation MAE 33,978 passengers, 7,297 better than the naive seven-day
         lag.
   \item \textbf{Best model E26:} validation MAE 24,828, RMSE 34,808 and MAPE 5.30\,\%; test MAE
         29,770 passengers.
