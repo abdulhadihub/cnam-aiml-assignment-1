@@ -8,7 +8,7 @@ CNAM · USEEN6 · Group 4 — Abdul Hadi Farooq, Fahad Waseem, Ali Raza
 |---|---|
 | `notebook.ipynb` | Executed notebook: preprocessing, EDA, baseline, 26 experiments, multivariate and multi-step forecasting, final test evaluation. |
 | `technical_report.tex` | Report source, based on the template in `templates/`. |
-| `technical_report.pdf` | Compiled report (19 pages). |
+| `technical_report.pdf` | Compiled report (10 pages). |
 | `experiment_results.csv` | All 26 runs with configuration and metrics (MAE, MAPE, RMSE, training and inference time). |
 | `figures/` | Notebook figures; `figures/report/` holds the charts used in the PDF. |
 
