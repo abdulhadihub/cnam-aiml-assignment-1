@@ -1,0 +1,358 @@
+\documentclass[12pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{enumitem}
+\usepackage[english]{babel}
+\usepackage{graphicx,epstopdf,url}
+\usepackage{placeins}
+
+\usepackage[top=0.8in, bottom=1in, left=1in, right=1in]{geometry}
+\setlength{\emergencystretch}{2em}
+
+\title{USEEN6 - Lab report \\
+
+Time Series Forecasting with RNNs on Bus and Rail Ridership
+}
+\author{\bf{Group 4} \\ \\
+        Abdul Hadi Farooq \\
+        Fahad Waseem \\
+        Ali Raza \\
+}
+\date{December 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{center}
+CNAM --- Conservatoire National des Arts et M\'etiers \\
+USEEN6 --- Artificial Intelligence and Machine Learning for Networks and IoT \\
+Instructor: Pedro Braconnot Velloso
+\end{center}
+
+\section{Introduction}
+
+Time-series forecasting predicts future values of a series from its past. For a transit operator,
+day-ahead and multi-day ridership forecasts support staffing and capacity planning. This report
+forecasts the daily rail ridership of the Chicago Transit Authority from the previous 56 days.
+
+Recurrent networks suit sequential data: they share weights across time steps and carry a hidden
+state that summarises the past, so they learn patterns such as the weekly cycle without engineered
+lags.
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Data:} daily bus and rail boardings, 2016--2019; target: rail ridership.
+  \item \textbf{Tasks:} one-day forecasting, multivariate forecasting with bus and day type, and
+        multi-step forecasting (recursive, direct, sequence-to-sequence).
+  \item \textbf{Objectives:} measure the effect of ten parameters on accuracy, training time and
+        inference time; select the best configuration on a validation set; evaluate it once on a
+        test set.
+\end{itemize}
+
+\section{Methodology}
+
+\subsection*{Data and preprocessing}
+\begin{itemize}[leftmargin=*]
+  \item 7\,701 daily records (2001--2021); duplicate dates removed (September 2011, July 2014).
+  \item Only 2016--2019 is used. The 2020--2021 rows belong to the COVID-19 period, where
+        ridership drops by an order of magnitude; the exclusion is deliberate and recorded here.
+  \item The daily index is complete (1\,461 days, no gap) and has no missing value.
+  \item Day types are mapped from the codes W, A, U to Weekday, Saturday and Sunday.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/report/fig1_history.png}
+\caption{Daily bus and rail ridership, 2016--2019, and the mean by day type.}
+\label{fig:history}
+\end{figure}
+
+\subsection*{Splits and sequence construction}
+\begin{itemize}[leftmargin=*]
+  \item Chronological split: 1\,096 training days (2016--2018), 151 validation days
+        (January--May 2019), 214 test days (June--December 2019).
+  \item A window is 56 consecutive days followed by the target day(s); windows are built with
+        \texttt{timeseries\_dataset\_from\_array}.
+  \item Values are divided by $10^6$ (passengers in millions); the scaling is a unit conversion
+        and uses no validation or test data.
+\end{itemize}
+
+\subsection*{Architectures}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Sequence-to-vector:} recurrent layers followed by a dense layer with one output
+        per forecast day.
+  \item \textbf{Sequence-to-sequence:} an encoder recurrent layer returns its final state, which
+        is repeated for the horizon and decoded by a second recurrent layer with one output per
+        day.
+\end{itemize}
+
+\subsection*{Parameters}
+
+The baseline is a sequence-to-vector network with 1 layer of 32 \texttt{SimpleRNN} units, tanh
+activation, Glorot initialisation, Adam ($10^{-3}$), batch 32, sequence 56 days, horizon 1 day and
+univariate input. One parameter is changed at a time; the baseline is shared by every sweep.
+
+\begin{table}[htbp]
+\centering
+\caption{Values tested. Other settings are those of the baseline.}
+\label{tab:params}
+\begin{tabular}{ll}
+\hline
+Parameter & Values \\
+\hline
+Hidden layers & 1, 2, 3, 4 \\
+Neurons per layer & 8, 16, 32, 64, 128 \\
+Activation & tanh, ReLU, sigmoid \\
+Weight initialisation & Glorot random, Constant 0.05 \\
+Optimiser & Adam, SGD (learning rate $10^{-3}$) \\
+Learning rate & $10^{-4}$, $10^{-3}$, $10^{-2}$, $10^{-1}$ (Adam), $10^{-2}$ (SGD) \\
+Batch size & 16, 32, 64, 128 \\
+Sequence length & 14, 28, 56, 84 days \\
+Forecast horizon & 1, 7, 14 days \\
+Architecture & sequence-to-vector, sequence-to-sequence \\
+Input features & rail only, rail + bus + next-day type \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection*{Training and metrics}
+\begin{itemize}[leftmargin=*]
+  \item Huber loss, early stopping on validation MAE (patience 6, at most 60 epochs), seed 42,
+        same validation period for every run.
+  \item \textbf{MAE} (passengers), \textbf{MAPE} (\%; denominator floored at 1\,000 passengers),
+        \textbf{RMSE} (passengers).
+  \item Training time is the duration of \texttt{model.fit}; inference time is the duration of one
+        prediction pass over the validation set.
+\end{itemize}
+
+\section{Results and Discussion}
+
+All numbers are computed on the validation period; the test set is used once, in
+Section~\ref{sec:test}. The naive seven-day lag has a MAE of 64,815 passengers on the
+same period, which sets the reference to beat.
+
+\subsection{Overall performance}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/report/fig5_metrics.png}
+\caption{MAE and MAPE for the 26 configurations, sorted by
+MAE.}
+\label{fig:metrics}
+\end{figure}
+
+The baseline reaches MAE 33,978 passengers, MAPE 8.01\,\% and RMSE
+63,303 passengers, i.e. it improves on the naive lag by 30,838
+passengers. The best configuration (E26, multivariate) reaches
+MAE 24,828 passengers. The same run also has the best RMSE (34,808)
+and the best MAPE (5.30\,\%); the leading group is compact, and the ten best runs are
+within 12,290 passengers of each other.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/report/fig2_baseline.png}
+\caption{Baseline: training and validation MAE per epoch, and one-day forecasts on the
+validation period.}
+\label{fig:baseline}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Best run for each metric (validation set).}
+\label{tab:bestmetric}
+\begin{tabular}{llr}
+\hline
+Metric & Best run & Value \\
+\hline
+MAE & E26 & 24,828 \\
+RMSE & E26 & 34,808 \\
+MAPE (\%) & E26 & 5.30 \\
+Training time (s) & E11 & 3.9 \\
+Inference time (ms) & E19 & 166.5 \\
+\hline
+\end{tabular}
+\end{table}
+
+\FloatBarrier
+
+\subsection{Effect of each parameter}
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Depth:} 33,978, 32,426, 36,384 and 32,703 passengers for 1--4 layers; 2 layers is the lowest. Training time grows from 18.0\,s (1 layer) to 68.8\,s (4 layers).
+  \item \textbf{Width:} 55,744, 29,657, 33,978, 34,267 and 37,118 passengers for 8--128 neurons; 16 neurons is the lowest, while 8 neurons clearly underfit.
+  \item \textbf{Activation:} tanh 33,978, ReLU 34,000, sigmoid 116,980. ReLU matches tanh; the sigmoid saturates and is far worse.
+  \item \textbf{Initialisation:} Glorot 33,978 against 124,855 for Constant 0.05. Equal weights keep all neurons of a layer identical, so the network loses most of its capacity.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/report/fig3_effects1.png}
+\caption{Validation MAE against depth, width, activation and initialisation.}
+\label{fig:effects1}
+\end{figure}
+\FloatBarrier
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Optimiser:} Adam 33,978, SGD 72,037 at learning rate $10^{-3}$; SGD at $10^{-2}$ reaches 68,781, still worse than Adam.
+  \item \textbf{Learning rate:} the largest effect of the sweep. Adam gives 52,765, 33,978, 38,439 and 114,614 passengers for $10^{-4}$ to $10^{-1}$; $10^{-3}$ is the best, $10^{-1}$ collapses.
+  \item \textbf{Batch size:} MAE between 33,978 and 42,374 passengers; training time between 13.9\,s and 23.7\,s, without a systematic trend at this model size.
+  \item \textbf{Sequence length:} 56 days (33,978), 84 days (40,055), 28 days (44,648), 14 days (55,242). The 56-day window is the best of the four.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/report/fig4_effects2.png}
+\caption{Validation MAE against optimiser, learning rate, batch size and sequence length.}
+\label{fig:effects2}
+\end{figure}
+\FloatBarrier
+
+\subsection{Multivariate input}
+
+Adding the bus series and the next-day type reduces the MAE from 33,978 to
+24,828 passengers (-26.93\,\%), the largest improvement of the
+study.
+
+\subsection{Forecast horizon and multi-step methods}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/report/fig5_multistep.png}
+\caption{Left: 14-day forecasts from one origin. Right: MAE per day ahead for the three methods.}
+\label{fig:multistep}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{14-day forecasting methods, averaged over all origins and steps (validation).}
+\label{tab:multistep}
+\begin{tabular}{lrrr}
+\hline
+Method & MAE & MAPE (\%) & RMSE \\
+\hline
+Recursive & 52,799 & 16.12 & 92,542 \\
+Direct & 61,066 & 16.79 & 100,508 \\
+Seq2seq & 56,915 & 16.23 & 96,387 \\
+\hline
+\end{tabular}
+\end{table}
+
+The recursive method is the most accurate here, the sequence-to-sequence model is close, and the
+direct model is the least accurate. The error grows with the day ahead in all three methods
+(Figure~\ref{fig:multistep}). For the sequence-to-vector model the MAE is
+1 day(s): 33,978, 7 day(s): 50,300, 14 day(s): 45,762 passengers. The 7-day
+result is worse than the 14-day one, a sign that differences of this size are within the noise of
+a single split.
+
+\subsection{Sequence-to-vector versus sequence-to-sequence}
+
+\begin{table}[htbp]
+\centering
+\caption{Both architectures on the 14-day task.}
+\label{tab:arch}
+\begin{tabular}{lrrrrr}
+\hline
+Architecture & MAE & MAPE (\%) & RMSE & Train (s) & Inference (ms) \\
+\hline
+Sequence-to-vector & 45,762 & 9.04 & 61,531 & 19.5 & 286 \\
+Sequence-to-sequence & 42,956 & 9.23 & 60,383 & 41.1 & 806 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/report/fig6_arch.png}
+\caption{Left: error of the two architectures on the 14-day task. Right: fastest configurations.}
+\label{fig:arch}
+\end{figure}
+
+The sequence-to-sequence model is slightly more accurate on the 14-day task (MAE
+42,956 against 45,762), but it costs
+41.1\,s of training against 19.5\,s and
+806\,ms of inference against 286\,ms. On this dataset the
+sequence-to-vector model is the better trade-off.
+
+\subsection{Best model and test evaluation}
+\label{sec:test}
+
+\begin{itemize}[leftmargin=*]
+  \item Selected configuration: E26, 1 layer of
+        32 units, tanh, glorot initialization,
+        adam with learning rate 0.001, batch 32,
+        sequence 56 days, horizon 1, multivariate input
+        (rail, bus, next-day type).
+  \item Validation: MAE 24,828, MAPE 5.30\,\%, RMSE 34,808 passengers.
+  \item Test: MAE 29,770, MAPE 6.08\,\%, RMSE 48,460 passengers.
+\end{itemize}
+
+The test error is higher than the validation error: the summer period contains the largest weekly
+peaks, and the model was selected on a spring validation window. The difference is reported rather
+than hidden; it is the expected cost of a fixed split.
+
+\section{Final Summary Table}
+
+Table~\ref{tab:all} lists all 26 runs with their configuration and performance. The
+best MAE, RMSE and MAPE are in bold. The same data are in \texttt{experiment\_results.csv}.
+
+\begin{table}[htbp]
+\centering
+\caption{All experiments, sorted by validation MAE. S2V = sequence-to-vector, S2S =
+sequence-to-sequence, -M = multivariate.}
+\label{tab:all}
+\scriptsize
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{llrrrrrrrrrrrrrrr}
+\hline
+ID & Model & L & U & Act & Init & Opt & LR & Batch & Seq & H & Tr(s) & Inf(ms) & MAE & MAPE & RMSE \\
+\hline
+E26 & S2V-M & 1 & 32 & tanh & glorot & adam & 0.001 & 32 & 56 & 1 & 24.2 & 392 & \textbf{24,828} & \textbf{5.30} & \textbf{34,808} \\
+E06 & S2V & 1 & 16 & tanh & glorot & adam & 0.001 & 32 & 56 & 1 & 18.7 & 253 & 29,657 & 6.85 & 60,600 \\
+E02 & S2V & 2 & 32 & tanh & glorot & adam & 0.001 & 32 & 56 & 1 & 25.9 & 504 & 32,426 & 7.26 & 59,193 \\
+E04 & S2V & 4 & 32 & tanh & glorot & adam & 0.001 & 32 & 56 & 1 & 68.8 & 991 & 32,703 & 7.43 & 60,904 \\
+E01 & S2V & 1 & 32 & tanh & glorot & adam & 0.001 & 32 & 56 & 1 & 18.0 & 368 & 33,978 & 8.01 & 63,303 \\
+E09 & S2V & 1 & 32 & relu & glorot & adam & 0.001 & 32 & 56 & 1 & 11.7 & 259 & 34,000 & 7.69 & 61,089 \\
+E07 & S2V & 1 & 64 & tanh & glorot & adam & 0.001 & 32 & 56 & 1 & 7.3 & 252 & 34,267 & 7.61 & 64,693 \\
+E19 & S2V & 1 & 32 & tanh & glorot & adam & 0.001 & 128 & 56 & 1 & 19.4 & 166 & 36,309 & 9.00 & 65,251 \\
+E03 & S2V & 3 & 32 & tanh & glorot & adam & 0.001 & 32 & 56 & 1 & 25.4 & 742 & 36,384 & 8.04 & 61,191 \\
+E08 & S2V & 1 & 128 & tanh & glorot & adam & 0.001 & 32 & 56 & 1 & 6.4 & 240 & 37,118 & 8.23 & 64,720 \\
+E14 & S2V & 1 & 32 & tanh & glorot & adam & 0.01 & 32 & 56 & 1 & 20.9 & 310 & 38,439 & 8.79 & 67,367 \\
+E22 & S2V & 1 & 32 & tanh & glorot & adam & 0.001 & 32 & 84 & 1 & 30.7 & 316 & 40,055 & 8.71 & 68,597 \\
+E17 & S2V & 1 & 32 & tanh & glorot & adam & 0.001 & 16 & 56 & 1 & 23.7 & 365 & 40,431 & 8.42 & 70,162 \\
+E18 & S2V & 1 & 32 & tanh & glorot & adam & 0.001 & 64 & 56 & 1 & 13.9 & 324 & 42,374 & 8.88 & 67,836 \\
+E25 & S2S & 1 & 32 & tanh & glorot & adam & 0.001 & 32 & 56 & 14 & 43.8 & 711 & 42,956 & 9.23 & 60,383 \\
+E21 & S2V & 1 & 32 & tanh & glorot & adam & 0.001 & 32 & 28 & 1 & 14.3 & 321 & 44,648 & 13.88 & 87,277 \\
+E24 & S2V & 1 & 32 & tanh & glorot & adam & 0.001 & 32 & 56 & 14 & 20.0 & 321 & 45,762 & 9.04 & 61,531 \\
+E23 & S2V & 1 & 32 & tanh & glorot & adam & 0.001 & 32 & 56 & 7 & 17.0 & 300 & 50,300 & 10.80 & 70,672 \\
+E13 & S2V & 1 & 32 & tanh & glorot & adam & 0.0001 & 32 & 56 & 1 & 23.9 & 245 & 52,765 & 11.36 & 80,848 \\
+E20 & S2V & 1 & 32 & tanh & glorot & adam & 0.001 & 32 & 14 & 1 & 8.6 & 322 & 55,242 & 14.82 & 96,106 \\
+E05 & S2V & 1 & 8 & tanh & glorot & adam & 0.001 & 32 & 56 & 1 & 25.8 & 247 & 55,744 & 11.94 & 75,096 \\
+E16 & S2V & 1 & 32 & tanh & glorot & sgd & 0.01 & 32 & 56 & 1 & 9.6 & 313 & 68,781 & 15.36 & 96,253 \\
+E12 & S2V & 1 & 32 & tanh & glorot & sgd & 0.001 & 32 & 56 & 1 & 21.3 & 269 & 72,037 & 15.72 & 98,597 \\
+E15 & S2V & 1 & 32 & tanh & glorot & adam & 0.1 & 32 & 56 & 1 & 7.2 & 306 & 114,614 & 30.70 & 165,326 \\
+E10 & S2V & 1 & 32 & sigmoid & glorot & adam & 0.001 & 32 & 56 & 1 & 8.2 & 258 & 116,980 & 31.13 & 167,109 \\
+E11 & S2V & 1 & 32 & tanh & constant & adam & 0.001 & 32 & 56 & 1 & 3.9 & 263 & 124,855 & 37.52 & 210,473 \\
+\hline
+\end{tabular}
+\end{table}
+
+\section{Conclusion}
+
+\begin{itemize}[leftmargin=*]
+  \item The one-day baseline reaches MAE 33,978 passengers, 30,838
+        better than the naive seven-day lag; the multivariate input improves it further to
+        24,828.
+  \item The learning rate and the optimiser are the most influential parameters; depth, width and
+        activation move the error by less. A constant initialisation is the worst single choice
+        (124,855 passengers).
+  \item The best validation MAE is 24,828 passengers; the test MAE of the selected model is
+        29,770 passengers.
+  \item Multi-step error grows with the horizon. Recursive forecasting is the most accurate here,
+        direct forecasting the least; the sequence-to-sequence model is more accurate but costs
+        about twice the training time.
+  \item Limitations: one seed per configuration, a single validation period, 2016--2019 only, and
+        a fixed split. A rolling-origin evaluation over several years and several seeds would give
+        tighter estimates.
+\end{itemize}
+
+\end{document}
