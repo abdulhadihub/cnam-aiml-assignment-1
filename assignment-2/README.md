@@ -8,9 +8,9 @@ CNAM · USEEN6 · Group 4 — Abdul Hadi Farooq, Fahad Waseem, Ali Raza
 |---|---|
 | `notebook.ipynb` | Executed notebook: preprocessing, EDA, baseline, 26 experiments, multivariate and multi-step forecasting, final test evaluation. |
 | `technical_report.tex` | Report source, based on the template in `templates/`. |
-| `technical_report.pdf` | Compiled report (8 pages). |
+| `technical_report.pdf` | Compiled report (19 pages). |
 | `experiment_results.csv` | All 26 runs with configuration and metrics (MAE, MAPE, RMSE, training and inference time). |
-| `figures/` | Notebook figures; `figures/report/` holds the untitled copies used in the PDF. |
+| `figures/` | Notebook figures; `figures/report/` holds the charts used in the PDF. |
 
 ## Run
 
@@ -21,9 +21,9 @@ To rebuild the report: `pdflatex technical_report.tex` (run twice).
 
 ## Results
 
-- Baseline (sequence-to-vector, 1 × 32, tanh, Adam 10⁻³): validation MAE 33 978 passengers,
-  against 64 815 for the naive seven-day lag.
-- Best configuration (multivariate: rail, bus, next-day type): MAE 24 828, MAPE 5.30 %,
-  RMSE 34 808.
-- Test set (evaluated once): MAE 29 770, MAPE 6.08 %, RMSE 48 460.
-- 14-day forecasts: recursive MAE 52 799, sequence-to-sequence 56 915, direct 61 066.
+- Baseline (sequence-to-vector, 1 × 32, tanh, Adam 10⁻³): validation MAE 33,978 passengers,
+  against 64,815 for the naive seven-day lag.
+- Best configuration (multivariate: rail, bus, next-day type): MAE 24,828, MAPE 5.30 %,
+  RMSE 34,808.
+- Test set (evaluated once): MAE 29,770, MAPE 6.08 %, RMSE 48,460.
+- 14-day forecasts: recursive MAE 52,799, sequence-to-sequence 56,915, direct 61,066.
