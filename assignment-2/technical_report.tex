@@ -4,6 +4,7 @@
 \usepackage{enumitem}
 \usepackage[english]{babel}
 \usepackage{graphicx,epstopdf,url}
+\usepackage[hidelinks]{hyperref}
 \usepackage{placeins}
 \usepackage{float}
 
@@ -11,6 +12,27 @@
 \setlength{\emergencystretch}{2em}
 \setlist[itemize]{leftmargin=1.5em, itemsep=1pt, topsep=3pt, parsep=0pt}
 \setlist[enumerate]{leftmargin=1.8em, itemsep=1pt, topsep=3pt, parsep=0pt}
+
+\makeatletter
+\renewcommand{\@maketitle}{%
+  \newpage
+  \null
+  \vskip 1em%
+  \begin{center}%
+  \let \footnote \thanks
+    {\LARGE \@title \par}%
+    \vskip 1em%
+    {\large
+      \lineskip .5em%
+      \begin{tabular}[t]{c}%
+        \@author
+      \end{tabular}\par}%
+    \vskip 0.75em%
+    {\large \@date}%
+  \end{center}%
+  \par
+  \vskip 0.5em}
+\makeatother
 
 \title{USEEN6 - Lab report \\
 
@@ -31,6 +53,13 @@ Time Series Forecasting with RNNs on Bus and Rail Ridership
 CNAM, Conservatoire National des Arts et M\'etiers \\
 USEEN6, Artificial Intelligence and Machine Learning for Networks and IoT \\
 Instructor, Pedro Braconnot Velloso
+\end{center}
+
+\vspace{0.2em}
+\begin{center}
+{\bf Code}\\[0.25em]
+{\scriptsize GitHub: \url{https://github.com/abdulhadihub/cnam-aiml-assignment-1/blob/main/assignment-2/notebook.ipynb}}\\[0.15em]
+{\scriptsize Colab: \url{https://colab.research.google.com/drive/1P9cOAIzC5v1IpWLMt3ZdpFl-QhIMlFYI?usp=sharing}}
 \end{center}
 
 \section{Introduction}
