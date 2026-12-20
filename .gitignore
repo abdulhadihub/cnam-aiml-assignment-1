@@ -17,6 +17,12 @@ source.ipynb
 # Downloaded by the notebooks or regenerated on each run
 datasets/
 models/
+/assignment-2/results/
+/assignment-2/figures/report/fig3_effects1.png
+/assignment-2/figures/report/fig4_effects2.png
+/assignment-2/figures/report/fig5_metrics.png
+/assignment-2/figures/report/fig5_multistep.png
+/assignment-2/figures/report/fig6_arch.png
 
 # Local coursework briefs
 task.md
