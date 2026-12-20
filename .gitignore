@@ -1,7 +1,23 @@
-# local execution environment
+# Python and Jupyter
 .venv/
 .cache/
 .build/
-source.ipynb
 __pycache__/
+.ipynb_checkpoints/
+*.pyc
+source.ipynb
+
+# LaTeX build artefacts
+*.aux
+*.log
+*.out
+*.synctex.gz
+*.toc
+
+# Downloaded by the notebooks or regenerated on each run
+datasets/
+models/
+
+# Local coursework briefs
 task.md
+task-2.md
